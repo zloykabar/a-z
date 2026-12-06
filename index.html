@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Азбука с озвучкой</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        .hint {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 10px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .letter-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 20px 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .letter-btn:hover {
+            background-color: #2980b9;
+        }
+        .letter-btn:active {
+            transform: scale(0.95);
+        }
+        .letter-btn .word-preview {
+            font-size: 0.5em;
+            font-weight: normal;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+        #status {
+            margin-top: 30px;
+            font-size: 1.2em;
+            color: #e67e22;
+            min-height: 1.5em;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🔤 Русская Азбука</h1>
+    <p class="hint">Нажми на букву, чтобы услышать её и слово на эту букву</p>
+
+    <div class="grid" id="alphabet-grid">
+        <!-- Кнопки будут сгенерированы через JS -->
+    </div>
+
+    <div id="status"></div>
+
+    <script>
+        // Данные: буква и слово
+        // Для твердого и мягкого знака слова подобраны условно, так как они не имеют звука
+        const alphabetData = [
+            { letter: 'А', word: 'Арбуз' },
+            { letter: 'Б', word: 'Барабан' },
+            { letter: 'В', word: 'Волк' },
+            { letter: 'Г', word: 'Гриб' },
+            { letter: 'Д', word: 'Дом' },
+            { letter: 'Е', word: 'Ель' },
+            { letter: 'Ё', word: 'Ёжик' },
+            { letter: 'Ж', word: 'Жук' },
+            { letter: 'З', word: 'Зебра' },
+            { letter: 'И', word: 'Игла' },
+            { letter: 'Й', word: 'Йогурт' },
+            { letter: 'К', word: 'Кот' },
+            { letter: 'Л', word: 'Лев' },
+            { letter: 'М', word: 'Мяч' },
+            { letter: 'Н', word: 'Нос' },
+            { letter: 'О', word: 'Облако' },
+            { letter: 'П', word: 'Пёс' },
+            { letter: 'Р', word: 'Рыба' },
+            { letter: 'С', word: 'Слон' },
+            { letter: 'Т', word: 'Тигр' },
+            { letter: 'У', word: 'Утка' },
+            { letter: 'Ф', word: 'Флаг' },
+            { letter: 'Х', word: 'Хлеб' },
+            { letter: 'Ц', word: 'Цветок' },
+            { letter: 'Ч', word: 'Часы' },
+            { letter: 'Ш', word: 'Шар' },
+            { letter: 'Щ', word: 'Щука' },
+            { letter: 'Ъ', word: 'Подъезд' },
+            { letter: 'Ы', word: 'Сыр' },
+            { letter: 'Ь', word: 'Моль' },
+            { letter: 'Э', word: 'Экскаватор' },
+            { letter: 'Ю', word: 'Юла' },
+            { letter: 'Я', word: 'Яблоко' }
+        ];
+
+        const synth = window.speechSynthesis;
+        const statusDiv = document.getElementById('status');
+        const grid = document.getElementById('alphabet-grid');
+
+        // Проверка поддержки
+        if (!synth) {
+            statusDiv.textContent = '⚠️ Ваш браузер не поддерживает синтез речи. Попробуйте Chrome или Edge.';
+        }
+
+        // Функция озвучки
+        function speak(text, callback) {
+            if (!synth) return;
+            
+            // Отменяем предыдущую речь, если она еще идет
+            synth.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ru-RU'; // Русский язык
+            utterance.rate = 0.9; // Чуть медленнее для детей
+            utterance.pitch = 1.1; // Немного выше
+
+            if (callback) {
+                utterance.onend = callback;
+            }
+
+            synth.speak(utterance);
+        }
+
+        // Создание кнопок
+        alphabetData.forEach(item => {
+            const btn = document.createElement('button');
+            btn.className = 'letter-btn';
+            btn.innerHTML = `${item.letter}<span class="word-preview">${item.word}</span>`;
+            
+            btn.addEventListener('click', () => {
+                // Визуальная обратная связь
+                statusDiv.textContent = `🔊 ${item.letter} — ${item.word}`;
+                
+                // Сначала произносим букву, затем слово
+                speak(item.letter, () => {
+                    // Небольшая пауза между буквой и словом для четкости
+                    setTimeout(() => {
+                        speak(item.word);
+                    }, 300);
+                });
+            });
+
+            grid.appendChild(btn);
+        });
+    </script>
+</body>
+</html>
